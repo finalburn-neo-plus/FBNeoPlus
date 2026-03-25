@@ -1,7 +1,18 @@
 # top-most EditorConfig file
 root = true
 
-# rules for all files
 [*]
-indent_style = tab # we use tabs
-indent_size = 4    # of size four
+insert_final_newline = true
+
+[*.cmake]
+indent_style = space 
+indent_size = 2
+
+[CMakeLists.txt]
+indent_style = space 
+indent_size = 2
+
+# rules for c/cpp files
+[*.{c,h,cpp,hpp,cc,cxx}]
+indent_style = tab
+indent_size = 4

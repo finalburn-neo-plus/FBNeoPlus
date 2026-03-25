@@ -1,3 +1,5 @@
+fbneo_declare_subsystem(fbneo_deps)
+
 set(_fbneo_zlib_sources
   libs/zlib/adler32.c
   libs/zlib/compress.c
@@ -51,16 +53,13 @@ set(_fbneo_lua_sources
 
 file(GLOB _fbneo_7z_sources "${CMAKE_CURRENT_SOURCE_DIR}/libs/lib7z/*.c")
 
-set(_fbneo_dep_sources
-  kaillera/client/net.cpp
-  libs/libspng/spng.c
-  ${_fbneo_zlib_sources}
-  ${_fbneo_lua_sources}
-  ${_fbneo_7z_sources}
-)
-
 fbneo_add_sources(
+  TARGET fbneo_deps
   CORE deps
   PRIMARY
-  ${_fbneo_dep_sources}
+    kaillera/client/net.cpp
+    libs/libspng/spng.c
+    ${_fbneo_zlib_sources}
+    ${_fbneo_lua_sources}
+    ${_fbneo_7z_sources}
 )
