@@ -1,3 +1,4 @@
+#ifdef BUILD_NEOGEO_CORE
 // ----------------------------------------------------------------------------------------------------------
 // NEOCDSEL.CPP
 #include "burner.h"
@@ -916,3 +917,4 @@ int NeoCDList_Init()
 {
 	return FBADialogBox(hAppInst, MAKEINTRESOURCE(IDD_NCD_DLG), hScrnWnd, (DLGPROC)NeoCDList_WndProc);
 }
+#endif

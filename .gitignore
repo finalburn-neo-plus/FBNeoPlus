@@ -24,3 +24,8 @@ nvram
 *.nvr
 config/*
 fbneo.dat
+/.github
+/promts
+/build*
+/.cache
+/plans

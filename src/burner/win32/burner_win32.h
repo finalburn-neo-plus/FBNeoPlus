@@ -19,7 +19,9 @@
 #endif
 #endif
 
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
 #define OEMRESOURCE
 #include <windows.h>
 #include <windowsx.h>
@@ -370,18 +372,29 @@ void LoadDrvIcons();
 void UnloadDrvIcons();
 
 // neocdsel.cpp
+#ifdef BUILD_NEOGEO_CORE
 extern int NeoCDList_Init();
 extern bool bNeoCDListScanSub;
 extern bool bNeoCDListScanOnlyISO;
 extern TCHAR szNeoCDCoverDir[MAX_PATH];
 extern TCHAR szNeoCDPreviewDir[MAX_PATH];
 extern TCHAR szNeoCDGamesDir[MAX_PATH];
-
+#else
+static inline int NeoCDList_Init() { return 0; }
+static bool bNeoCDListScanSub = false;
+static bool bNeoCDListScanOnlyISO = false;
+static TCHAR szNeoCDCoverDir[MAX_PATH] = { 0 };
+static TCHAR szNeoCDPreviewDir[MAX_PATH] = { 0 };
+static TCHAR szNeoCDGamesDir[MAX_PATH] = { 0 };
+#endif
 HBITMAP ImageToBitmap(HWND hwnd, IMAGE* img);
 HBITMAP PNGLoadBitmap(HWND hWnd, FILE* fp, int nWidth, int nHeight, int nPreset);
 HBITMAP LoadBitmap(HWND hWnd, FILE* fp, int nWidth, int nHeight, int nPreset);
+#ifdef BUILD_NEOGEO_CORE
 int NeoCDList_CheckISO(TCHAR* pszFile, void (*pfEntryCallBack)(INT32, TCHAR*));
-
+#else
+static inline int NeoCDList_CheckISO(TCHAR*, void (*)(INT32, TCHAR*)) { return 0; }
+#endif
 // romdata.cpp
 extern bool bRDListScanSub;
 TCHAR* _strqtoken(TCHAR* s, const TCHAR* delims);

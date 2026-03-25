@@ -1,0 +1,2 @@
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/m68k" "${CMAKE_CURRENT_BINARY_DIR}/m68k")
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/z80" "${CMAKE_CURRENT_BINARY_DIR}/z80")
