@@ -1,24 +1,47 @@
+fbneo_require_cpus(z80)
 fbneo_components(
-  COMPONENTS msx
-  DEFAULT_ON
-  DESCRIPTION "Enable the msx driver component."
+	COMPONENTS msx
+	DEFAULT_ON
+	DESCRIPTION "Enable the msx driver component."
 )
 
 if(FBNEO_COMPONENT_MSX)
-  add_library(fbneo_component_msx OBJECT)
-  set_target_properties(fbneo_component_msx PROPERTIES FOLDER "Components")
-  target_include_directories(fbneo_component_msx PRIVATE ${FBNEO_PUBLIC_INCLUDE_DIRS} "${CMAKE_CURRENT_SOURCE_DIR}")
-  fbneo_apply_common_compiler_settings(fbneo_component_msx)
+	fbneo_declare_component(msx
+		EXTRA_INCLUDES
+			"${FBNEO_SOURCE_ROOT}/burn/drv/sega"
+			"${FBNEO_SOURCE_ROOT}/burn/drv/dataeast"
+			"${FBNEO_SOURCE_ROOT}/burn/drv/taito"
+			"${FBNEO_SOURCE_ROOT}/burn/drv/konami"
+			"${FBNEO_SOURCE_ROOT}/burn/drv/irem"
+	)
 
-  fbneo_add_sources(
-    TARGET fbneo_component_msx
-    CORE msx
-    PRIMARY
-      d_msx.cpp
-  )
+	fbneo_components(
+		COMPONENTS
+			msx-msx
+			msx-pengadvb
+		DEFAULT_ON
+		DESCRIPTION "Enable individual msx machine drivers."
+	)
 
-  # Register this directory so driverlist.h generation discovers all d_*.cpp files.
-  fbneo_register_driver_dir("${CMAKE_CURRENT_SOURCE_DIR}")
+	if(FBNEO_COMPONENT_MSX_MSX)
+		fbneo_add_sources(
+			TARGET fbneo_component_msx
+			CORE   msx-msx
+			PRIMARY
+				msx/d_msx.cpp
+		)
+		fbneo_register_driver_dir("${CMAKE_CURRENT_SOURCE_DIR}/msx")
+	endif()
 
-  target_link_libraries(fbneo PRIVATE fbneo_component_msx)
+	if(FBNEO_COMPONENT_MSX_PENGADVB)
+		fbneo_add_sources(
+			TARGET fbneo_component_msx
+			CORE   msx-pengadvb
+			PRIMARY
+				pengadvb/d_pengadvb.cpp
+		)
+		fbneo_register_driver_dir("${CMAKE_CURRENT_SOURCE_DIR}/pengadvb")
+	endif()
+
+	target_link_libraries(fbneo PRIVATE fbneo_component_msx)
 endif()

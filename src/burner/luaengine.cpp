@@ -32,8 +32,8 @@ extern "C" {
 #endif
 #include "luaengine.h"
 #include "luasav.h"
-#include "../cpu/m68000_intf.h"
-#include "../cpu/z80/z80.h"
+#include "m68000_intf.h"
+#include "z80.h"
 extern Z80_Regs Z80;
 
 #ifndef TRUE

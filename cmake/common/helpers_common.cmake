@@ -3,6 +3,14 @@ include_guard(GLOBAL)
 include(CMakeParseArguments)
 
 # ---------------------------------------------------------------------------
+
+# fbneo_require_cpus(<cpu1> [cpu2 ...])
+# Declare that the calling vendor needs these CPU cores.
+# The cpu/CMakeLists.txt will read the accumulated list and force-enable them.
+function(fbneo_require_cpus)
+	set_property(GLOBAL APPEND PROPERTY FBNEO_REQUIRED_CPUS ${ARGN})
+endfunction()
+
 # fbneo_declare_subsystem(<name>)
 #
 # Creates an OBJECT library named <name> with standard FBNeo compiler
@@ -81,6 +89,44 @@ function(fbneo_add_exe_generator)
   add_custom_target(${_feg_NAME} DEPENDS "${_feg_OUTPUT}")
 endfunction()
 
+# ---------------------------------------------------------------------------
+# fbneo_declare_component(<name> [EXTRA_INCLUDES dir1 dir2 ...])
+#
+# Declares an OBJECT library for a driver vendor component following the
+# FBNeo standard pattern:
+#   - Target name:  fbneo_component_<lower-name>
+#   - Folder:       Components
+#   - Includes:     FBNEO_PUBLIC_INCLUDE_DIRS + current source dir + any extras
+#   - Compiler:     fbneo_apply_common_compiler_settings applied
+#
+# After calling this the caller must:
+#   fbneo_add_sources(TARGET fbneo_component_<name> CORE <name> PRIMARY ...)
+#   fbneo_register_driver_dir("${CMAKE_CURRENT_SOURCE_DIR}")
+#   target_link_libraries(fbneo PRIVATE fbneo_component_<name>)
+# ---------------------------------------------------------------------------
+function(fbneo_declare_component name)
+  set(multiValueArgs EXTRA_INCLUDES)
+  cmake_parse_arguments(_fdc "" "" "${multiValueArgs}" ${ARGN})
+
+  string(TOLOWER "${name}" _lname)
+  set(_target "fbneo_component_${_lname}")
+
+  # OBJECT libraries require at least one source; generate a stub so the target
+  # is always valid even when all real sources are added later via target_sources.
+  set(_stub "${CMAKE_CURRENT_BINARY_DIR}/${_lname}_stub.cpp")
+  if(NOT EXISTS "${_stub}")
+    file(WRITE "${_stub}" "/* auto-generated stub for ${_lname} component */\n")
+  endif()
+  add_library(${_target} OBJECT "${_stub}")
+  set_target_properties(${_target} PROPERTIES FOLDER "Components")
+  target_include_directories(${_target} PRIVATE
+    ${FBNEO_PUBLIC_INCLUDE_DIRS}
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+    ${_fdc_EXTRA_INCLUDES}
+  )
+  fbneo_apply_common_compiler_settings(${_target})
+endfunction()
+
 function(fbneo_components)
   set(options DEFAULT_ON)
   set(oneValueArgs DESCRIPTION)
@@ -104,6 +150,7 @@ function(fbneo_components)
 
   foreach(_fbneo_component IN LISTS FBC_COMPONENTS)
     string(TOUPPER "${_fbneo_component}" _fbneo_component_upper)
+    string(REPLACE "-" "_" _fbneo_component_upper "${_fbneo_component_upper}")
     set(_fbneo_option_name "FBNEO_COMPONENT_${_fbneo_component_upper}")
 
     if(NOT DEFINED ${_fbneo_option_name})

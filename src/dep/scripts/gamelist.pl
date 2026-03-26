@@ -12,6 +12,28 @@ my @Driverlist;
 # initial values based on column labels length
 my @MaxLength = (6,4,9,7,7,8,4,6);
 
+# Scan a directory for d_*.cpp files (non-recursive helper)
+sub scan_dir {
+	my ($dir) = @_;
+	if ( opendir( my $dh, $dir ) ) {
+		my @entries = readdir( $dh );
+		closedir( $dh );
+		foreach my $filename ( @entries ) {
+			if ( $filename =~ /d\w?_.+\.cpp/ ) {
+				push( @Filelist, "$dir/$filename" );
+			}
+		}
+		# Recurse into subdirectories
+		foreach my $entry ( @entries ) {
+			next if $entry eq '.' || $entry eq '..';
+			my $subpath = "$dir/$entry";
+			if ( -d $subpath ) {
+				scan_dir( $subpath );
+			}
+		}
+	}
+}
+
 # Process command line arguments
 for ( my $i = 0; $i < scalar @ARGV; $i++ ) {{
 
@@ -43,15 +65,37 @@ for ( my $i = 0; $i < scalar @ARGV; $i++ ) {{
 		next;
 	}
 
-	if ( opendir( INDIR, $ARGV[$i] ) ) {;
-		# Argument is a dir
-		my @dirlist = readdir( INDIR ) or die "\nError: Couldn't read directory $ARGV[$i] $!";
-		foreach my $filename ( @dirlist ) {
-			if ( $filename =~ /d\w?_.+\.cpp/ ) {
-				push( @Filelist, "$ARGV[$i]/$filename" );
-			}
+	# File containing a list of directories/files (one per line) to avoid
+	# Windows command-line length limits when hundreds of dirs are registered.
+	if ( $ARGV[$i] =~ /^-f/i ) {
+		my $listfile;
+		if ( $ARGV[$i] =~ /^-f$/i ) {
+			$i++;
+			$listfile = $ARGV[$i] if $i < scalar @ARGV;
+		} else {
+			$ARGV[$i] =~ /(?<=-f)(.*)/i;
+			$listfile = $1;
 		}
+		if ( $listfile && open( my $lf, '<', $listfile ) ) {
+			while ( my $line = <$lf> ) {
+				chomp $line;
+				$line =~ s/\r//;
+				next unless $line;
+				if ( -d $line ) {
+					scan_dir( $line );
+				} elsif ( -f $line ) {
+					push( @Filelist, $line );
+				}
+			}
+			close( $lf );
+		}
+		next;
+	}
+
+	if ( opendir( INDIR, $ARGV[$i] ) ) {;
+		# Argument is a dir – scan recursively for d_*.cpp files
 		closedir( INDIR );
+		scan_dir( $ARGV[$i] );
 		next;
 	} else {
 		# Argument is a file
@@ -70,7 +114,7 @@ print "Generating gamelist in $Outfile...\n";
 
 # Build a list of all drivers
 foreach my $filename ( @Filelist ) {
-	open( INFILE, $filename ) or die "\nError: Couldn't read $filename $!";
+	open( INFILE, $filename ) or do { warn "\nWarning: Couldn't read $filename $!"; next; };
 	while ( my $line = <INFILE> ) {
 
 		# Strip C++ style // comments
@@ -93,7 +137,8 @@ foreach my $filename ( @Filelist ) {
 			$line =~ /^\s*#include "(.*)"/;
 			my $newfile = $1;
 			$filename =~ /(.*[\/\\])[^\/\\]/;
-			push( @Filelist, "$1$newfile" );
+			my $inc_path = "$1$newfile";
+			push( @Filelist, $inc_path ) if -f $inc_path;
 		}
 
 		if ( $line =~ /struct\s+BurnDriver([D|X]?)\s+(\w+)(.*)/ ) {

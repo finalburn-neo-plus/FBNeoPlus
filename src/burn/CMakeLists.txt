@@ -31,41 +31,44 @@ fbneo_add_sources(
     stdfunc.h
 )
 
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/drv"     "${CMAKE_CURRENT_BINARY_DIR}/drv")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/devices" "${CMAKE_CURRENT_BINARY_DIR}/devices")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/snd"     "${CMAKE_CURRENT_BINARY_DIR}/snd")
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/drv"     "${CMAKE_CURRENT_BINARY_DIR}/drv")
 
 # Aggregate registered driver directories (preferred) and individual driver source files,
-# then invoke gamelist.pl to produce driverlist.h. Passing directories avoids Windows
-# command-line length limits when hundreds of drivers are registered.
+# then invoke gamelist.pl to produce driverlist.h.
+# On Windows, cmd.exe limits command-line length to ~8191 characters, which is easily
+# exceeded with hundreds of machine subdirectories.  Write all paths to a response file
+# and pass it to gamelist.pl via the -f flag instead.
 find_program(PERL_EXECUTABLE perl)
 if(PERL_EXECUTABLE)
   get_property(_drv_dirs  GLOBAL PROPERTY FBNEO_REGISTERED_DRIVER_DIRS)
   get_property(_drv_files GLOBAL PROPERTY FBNEO_REGISTERED_DRIVER_SRCS)
 
-  set(_gen_inputs)
   set(_gen_deps "${FBNEO_SOURCE_ROOT}/dep/scripts/gamelist.pl")
 
-  foreach(_d IN LISTS _drv_dirs)
-    list(APPEND _gen_inputs "${_d}")
-    # Depend on the directory itself so reconfigure detects new d_*.cpp files.
-    list(APPEND _gen_deps   "${_d}")
-  endforeach()
+  if(_drv_dirs OR _drv_files)
+    # Write all input paths to a response file to avoid command-line length limits.
+    set(_drv_dirs_file "${CMAKE_CURRENT_BINARY_DIR}/driver_dirs.txt")
+    set(_drv_dirs_content "")
+    foreach(_d IN LISTS _drv_dirs)
+      string(APPEND _drv_dirs_content "${_d}\n")
+      list(APPEND _gen_deps "${_d}")
+    endforeach()
+    foreach(_f IN LISTS _drv_files)
+      string(APPEND _drv_dirs_content "${_f}\n")
+      list(APPEND _gen_deps "${_f}")
+    endforeach()
+    file(WRITE "${_drv_dirs_file}" "${_drv_dirs_content}")
 
-  foreach(_f IN LISTS _drv_files)
-    list(APPEND _gen_inputs "${_f}")
-    list(APPEND _gen_deps   "${_f}")
-  endforeach()
-
-  if(_gen_inputs)
     fbneo_add_generated_file(
       "${FBNEO_GENERATED_DIR}/driverlist.h"
       "${PERL_EXECUTABLE}"
       ARGS
-      "${FBNEO_SOURCE_ROOT}/dep/scripts/gamelist.pl"
-      -o "${FBNEO_GENERATED_DIR}/driverlist.h"
-      -l "${FBNEO_GENERATED_DIR}/gamelist.txt"
-      ${_gen_inputs}
+        "${FBNEO_SOURCE_ROOT}/dep/scripts/gamelist.pl"
+        -o "${FBNEO_GENERATED_DIR}/driverlist.h"
+        -l "${FBNEO_GENERATED_DIR}/gamelist.txt"
+        -f "${_drv_dirs_file}"
       DEPENDS ${_gen_deps}
       TARGET_NAME fbneo_generate_driverlist
     )

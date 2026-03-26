@@ -1,7 +1,12 @@
+# alpha8201.cpp uses hmcs40 directly - declare before the CPU collector runs
+fbneo_require_cpus(hmcs40)
+
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/cpu" "${CMAKE_CURRENT_BINARY_DIR}/cpu")
+
 fbneo_declare_subsystem(fbneo_devices)
 
-# vdc.cpp needs pce.h from the PCE driver directory.
-target_include_directories(fbneo_devices PRIVATE "${FBNEO_SOURCE_ROOT}/burn/drv/pce")
+# vdc.cpp needs pce.h, which moved to the nec vendor dir after migration.
+target_include_directories(fbneo_devices PRIVATE "${FBNEO_SOURCE_ROOT}/burn/drv/nec")
 
 fbneo_add_sources(
 	TARGET fbneo_devices
